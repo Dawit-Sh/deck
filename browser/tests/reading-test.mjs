@@ -156,7 +156,7 @@ async function main() {
     await b.loaded(tab.targetId);
     const info = (await b.pages()).find((t) => t.targetId === tab.targetId);
     check('"Open the copy" opens the file kept on this computer', /^file:\/\/\/.*Deck%20Reading\/[0-9a-f]{32}\.mhtml$/.test(info.url), info.url);
-    const who = await b.evaluate(tab.targetId, WHO);
+    const who = await until('the copy to be there', () => b.evaluate(tab.targetId, WHO), 10000).catch(() => null);
     check('and it shows the page as it was when it was added', who === 'Reader', String(who));
     shots('copy');
     await b.closeTab(tab.targetId);
@@ -232,10 +232,11 @@ async function main() {
     const text = await b.evaluate(opened.targetId, 'document.body ? document.body.innerText : ""').catch((e) => `error: ${e.message}`);
     check('the copy of a site blocked since opens the site, which is blocked: not the copy', !!info && !info.url.startsWith('file:') && !/Blocked reader/.test(text), info ? `${info.url}: ${text.slice(0, 60).replace(/\s+/g, ' ')}` : 'no tab');
     await b.closeTab(opened.targetId);
+    await until('that tab to be gone', async () => !(await b.pages()).some((t) => t.targetId === opened.targetId), 5000).catch(() => {});
     const tabsBefore = (await webTabs()).length;
     await say('readingKeepCopy', BLOCKED);
     await sleep(2500);
-    check('and no new copy is taken of it', files().length === had && (await webTabs()).length === tabsBefore, `${files().length} files, ${had} before`);
+    check('and no new copy is taken of it', files().length === had && (await webTabs()).length === tabsBefore, `${files().length} files, ${had} before; ${(await webTabs()).length} tabs, ${tabsBefore} before`);
     await say('readingAdd', 'http://blocked.localhost:8431/?article=6');
     await listed('http://blocked.localhost:8431/?article=6');
     await say('readingKeepCopy', 'http://blocked.localhost:8431/?article=6');
