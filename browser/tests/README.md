@@ -34,8 +34,8 @@ leaves out files that sit in the build folder but are not needed (`libEGL.dll`,
 `libGLESv2.dll`, `mast-fonts` on Windows); its list is
 `chrome/installer/mini_installer/chrome.release`.
 
-Needs Node 22 or newer and Python 3. Windows only for now (the pictures and the button press
-use PowerShell). Nothing leaves the PC: the sites the tests visit are small servers they
+Needs Node 22 or newer and Python 3. On Linux also a few helpers and `--exe` and `--out`:
+[`docs/LINUX.md`](../docs/LINUX.md). Nothing leaves the PC: the sites the tests visit are small servers they
 start themselves on `localhost`.
 
 | File | What it checks |

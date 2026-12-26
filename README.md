@@ -8,7 +8,7 @@ A browser for deep work: distractions stay blocked, every account has its own co
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-2447c8)](LICENSE)
 [![Chromium 159](https://img.shields.io/badge/Chromium-159-2447c8)](browser/chromium_version.txt)
-[![Windows](https://img.shields.io/badge/platform-Windows-2447c8)](#install)
+[![Windows and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-2447c8)](#install)
 
 [What it does](#what-it-does) · [Install](#install) · [Linux](#linux) · [Build](#build) · [Licence](#licence)
 
@@ -74,7 +74,7 @@ A browser for deep work: distractions stay blocked, every account has its own co
 
 ## Install
 
-**[Download Deck for Windows](https://github.com/Dawit-Sh/deck/releases/latest/download/deck-installer.exe)** (148 MB), then open it. It needs 64-bit Windows 10 or 11, installs for you alone, and doesn't ask for an administrator.
+**[Download Deck for Windows](https://github.com/Dawit-Sh/deck/releases/latest/download/deck-installer.exe)** (148 MB), then open it. On Linux, [pick your system below](#linux). The Windows one needs 64-bit Windows 10 or 11, installs for you alone, and doesn't ask for an administrator.
 
 - **Windows will warn you.** The installer isn't signed with a paid certificate, so you may see "Windows protected your PC". Click **More info**, then **Run anyway**. To check the file first, compare it with `SHA256SUMS` on the [release page](https://github.com/Dawit-Sh/deck/releases/latest):
 
@@ -88,11 +88,22 @@ A browser for deep work: distractions stay blocked, every account has its own co
 
 ## Linux
 
-There is no Deck for Linux yet. What to know if that's what you run:
+For 64-bit Intel and AMD PCs. Take the one for your system:
 
-- **Want something today?** Use [Mast](https://github.com/mast-browser/mast), the browser Deck is built on. It's made for Linux, it installs and updates with your system, and the blocking, the categories, the YouTube choices and the tab bar are the same. What it doesn't have is what Deck adds: containers, workspaces, tiles, the downloads, the palette, notes and the rest.
-- **The Nix files here are Mast's.** `flake.nix` and `nix/` came with the code and install Mast, not Deck.
-- **Building Deck on Linux hasn't been tried.** Mast's Linux build script, [`browser/remote/build.sh`](browser/remote/build.sh), is still here and takes the same steps as the Windows one, and the code is written for both. But everything Deck adds has only been compiled and tested on Windows, so expect to fix a few things. [`browser/docs/ARCHITECTURE.md`](browser/docs/ARCHITECTURE.md) shows where they are.
+| Your system | Download | Then |
+|---|---|---|
+| Debian, Ubuntu, Linux Mint, Pop!_OS | [`deck-browser_amd64.deb`](https://github.com/Dawit-Sh/deck/releases/latest/download/deck-browser_amd64.deb) | `sudo apt install ./deck-browser_amd64.deb` |
+| Fedora | [`deck-browser.x86_64.rpm`](https://github.com/Dawit-Sh/deck/releases/latest/download/deck-browser.x86_64.rpm) | `sudo dnf install ./deck-browser.x86_64.rpm` |
+| openSUSE | [`deck-browser.x86_64.rpm`](https://github.com/Dawit-Sh/deck/releases/latest/download/deck-browser.x86_64.rpm) | `sudo zypper install --allow-unsigned-rpm ./deck-browser.x86_64.rpm` |
+| Arch and everything else | [`deck-linux-x86_64.tar.xz`](https://github.com/Dawit-Sh/deck/releases/latest/download/deck-linux-x86_64.tar.xz) | `tar -xf deck-linux-x86_64.tar.xz && ./deck-browser/install.sh` |
+
+It's in your app menu as Deck, and `deck-browser` in a terminal.
+
+- **It's new here.** Deck was made on Windows. On Linux every feature is tested by a script on Ubuntu, and it's installed and started on Debian, Ubuntu, Fedora, openSUSE and Arch, all on GitHub's machines. Nobody has lived with it on a real Linux desktop yet, Wayland above all. If something is off, [say so](https://github.com/Dawit-Sh/deck/issues).
+- **It doesn't update with your system.** There's no repository to add yet, so a new version, Chromium's security fixes included, is a new file to install over the old one. Your tabs, bookmarks and settings stay. **Watch**, **Custom**, **Releases** at the top of this page tells you when there is one.
+- **The packages aren't signed**, and Safe Browsing is off here too. To check a download, compare `sha256sum` with `SHA256SUMS` on the [release page](https://github.com/Dawit-Sh/deck/releases/latest).
+- **Beside Mast, not over it.** Deck keeps its own folder, `~/.config/deck-browser`, so both can be installed. The Nix files here (`flake.nix`, `nix/`) came with Mast's code and install Mast, not Deck.
+- **To remove it:** `sudo apt remove deck-browser`, the same with `dnf` or `zypper`, or `~/.local/opt/deck-browser/install.sh --uninstall`. Your tabs and settings stay in `~/.config/deck-browser` until you delete it.
 
 ## Build
 
@@ -106,6 +117,8 @@ powershell -ExecutionPolicy Bypass -File browser\win\build.ps1 -Target mini_inst
 ```
 
 The first time, it downloads Chromium (about 40 GB) and compiles for many hours on a laptop. You can stop it and start it again at any point, and later builds only take what changed. The details are in [`browser/docs/WINDOWS-LOCAL.md`](browser/docs/WINDOWS-LOCAL.md).
+
+The Linux version can be built without a powerful computer: fork this repository, turn Actions on, and run **Linux build**. GitHub's machines do the rest, free, in about nine hours. Or run `bash browser/linux/build.sh` on your own. Both are in [`browser/docs/LINUX.md`](browser/docs/LINUX.md).
 
 To check what you built, [`browser/tests/`](browser/tests/README.md) starts it and tries what it does: `node browser/tests/run.mjs`.
 

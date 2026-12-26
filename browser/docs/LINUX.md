@@ -53,5 +53,12 @@ They need an X11 desktop (or a virtual one: the workflow shows how).
 - While a tab is dragged over the page to tile it, the window that carries it doesn't turn
   see-through, and Windows' rounding of a dragged window's size has no counterpart
   (`mast_tiles.cc`, `mast_window_drag.cc`).
-- Crash files are in `~/.config/deck-browser/Crash Reports`.
+- Windows come to the front differently. Here `Activate()` on a hidden window shows it, the "active"
+  mark is set before the window is on screen, and the word that it is in front arrives late. That is
+  why `mast_workspaces.cc` has a branch for Linux. `tests/workspaces-test.mjs` checks it.
+- Page processes are locked in before a page is drawn, so nothing in them may look for a file.
+  Deck's fonts are found by the browser's own process only (`fontconfig_util.cc`).
+- Crash files are in `~/.config/deck-browser/Crash Reports`. Not every one is a crash: without a
+  graphics card Chromium now and then writes one about itself and goes on (`onlyANote` in
+  `tests/mast-test-lib.mjs`).
 - Updates: none yet, as on Windows. A new version is a new package.

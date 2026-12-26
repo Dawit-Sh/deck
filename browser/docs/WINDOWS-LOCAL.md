@@ -108,9 +108,7 @@ powershell -ExecutionPolicy Bypass -File browser\win\build.ps1 -Official -Target
 ## Known gaps
 
 - Updates: there is no updater on Windows yet. A new version is a new installer.
-- The extensions that ship inside the browser (`browser/extensions/`) are built and
-  tested on Windows only. The Linux build script has the same step, but it has not been
-  run there yet. A build without the folder simply has no built-in ad blocker.
+- A build without the `mast-extensions` folder beside it simply has no built-in ad blocker.
 - The installer is not signed, so Windows asks before running it.
 - The file icons for documents and PDFs are still Chromium's.
 
