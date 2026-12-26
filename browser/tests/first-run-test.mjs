@@ -1060,10 +1060,14 @@ async function main() {
     }
     const before = state.tabsAsleep;
     state = await spaces('sleepOthers');
+    // They fall asleep one after the other: until two looks in a row count the same.
+    let last = before;
     state = await until('tabs to fall asleep', async () => {
       const now = await spaces('spacesGet');
-      return now.tabsAsleep > before ? now : null;
-    }, 10000, 500).catch(() => spaces('spacesGet'));
+      const settled = now.tabsAsleep > before && now.tabsAsleep === last;
+      last = now.tabsAsleep;
+      return settled ? now : null;
+    }, 15000, 1000).catch(() => spaces('spacesGet'));
     check('"sleep the other tabs" puts background tabs to sleep', state.tabsAsleep > before,
         `${state.tabsAsleep} of ${state.tabsTotal} asleep`);
     let stayed = null;
