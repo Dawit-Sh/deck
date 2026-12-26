@@ -117,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [first-run, "downloads,feeds", "health,palette,history", "notes,reading,bookmarks", "pictures,adblock"]
+        tests: ["first-run,workspaces", "downloads,feeds", "health,palette,history", "notes,reading,bookmarks", "pictures,adblock"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

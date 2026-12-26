@@ -1,5 +1,10 @@
 # Changelog
 
+## Deck 0.1.1 (Chromium 159.0.8154.58)
+
+- Deck for Linux, 64-bit: a package for Debian and Ubuntu, one for Fedora and openSUSE, and a folder that runs anywhere else.
+- Picking a tab that lives in another workspace (from tab search, for one) brings that workspace to the front. It could hide the window you were in and show nothing.
+
 ## Deck 0.1.0 (Chromium 159.0.8154.58)
 
 The first release of Deck, for 64-bit Windows. Everything Mast does, and:

@@ -3,7 +3,8 @@
 //
 //   node browser/tests/run.mjs [--exe <chrome.exe>] [--out <folder for the reports>] [--only <test,test>]
 //
-// The tests: first-run (the whole browser, start to restart), downloads (the download
+// The tests: first-run (the whole browser, start to restart), workspaces (one on screen,
+// always the right one), downloads (the download
 // manager against a file server that misbehaves on purpose), health (crashes, the session
 // coming back, the connection ring), palette (the command palette, Ctrl+E), history
 // (the History page, Ctrl+H), notes (Markdown notes), reading (the reading list and
@@ -35,7 +36,7 @@ if (!WINDOWS && !(value('exe') && value('out'))) {
 }
 const profile = (test) => (WINDOWS ? [] : ['--profile', path.join(value('out'), 'profiles', `${test}-${Date.now()}`)]);
 
-const tests = ['first-run', 'downloads', 'health', 'palette', 'history', 'notes', 'reading', 'bookmarks', 'feeds', 'pictures', 'adblock'].filter((t) => !only.length || only.includes(t));
+const tests = ['first-run', 'workspaces', 'downloads', 'health', 'palette', 'history', 'notes', 'reading', 'bookmarks', 'feeds', 'pictures', 'adblock'].filter((t) => !only.length || only.includes(t));
 const results = [];
 for (const test of tests) {
   console.log(`\n=== ${test} ===`);

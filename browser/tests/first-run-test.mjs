@@ -32,7 +32,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PYTHON, SPAWN, crashFilesOf, pressButton, shootWindows } from './mast-test-lib.mjs';
+import { PYTHON, SPAWN, START, crashFilesOf, pressButton, shootWindows } from './mast-test-lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => {
@@ -94,7 +94,7 @@ class Browser {
       '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows',
       // The browser's own log, one file per start: a crash says why in its last lines.
       '--enable-logging', `--log-file=${path.join(OUT, `${STAMP}-browser-${++launches}.log`)}`,
-      ...extra,
+      ...START, ...extra,
     ];
     this.exited = false;
     this.child = spawn(EXE, args, SPAWN);

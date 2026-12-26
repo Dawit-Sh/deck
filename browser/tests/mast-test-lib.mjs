@@ -146,6 +146,8 @@ export const crashFilesOf = (profile) => crashFilesIn(profile).filter((f) => !ea
 // be killed at once, and visible to the screen reader's interface, which the helper above uses.
 export const SPAWN = WINDOWS ? { stdio: 'ignore' }
     : { stdio: 'ignore', detached: true, env: { ...process.env, ACCESSIBILITY_ENABLED: '1' } };
+// On Linux the browser's own buttons can be found by name only with this one.
+export const START = WINDOWS ? [] : ['--force-renderer-accessibility'];
 
 export class Browser {
   constructor({ exe, profile, port, logPrefix }) {
@@ -165,7 +167,7 @@ export class Browser {
       '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows',
       // The browser's own log, one file per start: a crash says why in its last lines.
       '--enable-logging', `--log-file=${this.logPrefix}-browser-${++this.launches}.log`,
-      ...extra,
+      ...START, ...extra,
     ];
     this.exited = false;
     this.child = spawn(this.exe, args, SPAWN);

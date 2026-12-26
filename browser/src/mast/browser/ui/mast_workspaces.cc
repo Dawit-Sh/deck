@@ -23,6 +23,7 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
+#include "build/build_config.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
 #include "chrome/browser/lifetime/application_lifetime_desktop.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
@@ -30,6 +31,7 @@
 #include "chrome/browser/profiles/profile_observer.h"
 #include "chrome/browser/sessions/session_service.h"
 #include "chrome/browser/sessions/session_service_factory.h"
+#include "chrome/browser/ui/browser_active_state_manager/browser_active_state_manager.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_collection.h"
 #include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
@@ -148,6 +150,16 @@ bool IsNormal(BrowserWindowInterface* browser) {
 bool IsOnScreen(BrowserWindowInterface* browser) {
   return IsNormal(browser) && browser->GetWindow() &&
          browser->GetWindow()->IsVisible();
+}
+
+// Takes a workspace's window off the screen. On Linux a window's "active" mark
+// follows the window system's word, which can come late or not at all, and a
+// parked window that keeps the mark isn't noticed when it comes back.
+void Park(BrowserWindowInterface* browser) {
+  browser->GetWindow()->Hide();
+  if (auto* state = BrowserActiveStateManager::From(browser)) {
+    state->DidBecomeInactive();
+  }
 }
 
 class WorkspaceState;
@@ -297,7 +309,7 @@ class WorkspaceState : public BrowserCollectionObserver, public ProfileObserver 
     window->Show();
     window->Activate();
     if (previous && previous != target && IsOnScreen(previous)) {
-      previous->GetWindow()->Hide();
+      Park(previous);
     }
   }
 
@@ -305,16 +317,18 @@ class WorkspaceState : public BrowserCollectionObserver, public ProfileObserver 
   void OnBrowserActivated(BrowserWindowInterface* browser) override {
     // A parked workspace's window came to the front by some other road (a tab
     // picked in tab search, a restored window): that is a switch too.
-    const std::string id = IdOf(browser);
-    if (switching || id.empty() || id == ActiveWorkspace(profile_)) {
+    if (switching || exiting() || IdOf(browser).empty()) {
       return;
     }
-    BrowserWindowInterface* previous = WindowOf(ActiveWorkspace(profile_));
-    SetActive(id);
-    if (previous && previous != browser && IsOnScreen(previous)) {
-      base::AutoReset<bool> guard(&switching, true);
-      previous->GetWindow()->Hide();
+    if (IsOnScreen(browser)) {
+      Follow(browser);
+      return;
     }
+    // Not on screen, or not yet: look again when this is over.
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(&WorkspaceState::AfterActivated,
+                       weak_factory_.GetWeakPtr(), browser->GetWeakPtr()));
   }
 
   // ProfileObserver:
@@ -336,6 +350,48 @@ class WorkspaceState : public BrowserCollectionObserver, public ProfileObserver 
   }
 
  private:
+  // `browser` is on screen: its workspace is the one in front from here on.
+  void Follow(BrowserWindowInterface* browser) {
+    if (IdOf(browser) == ActiveWorkspace(profile_)) {
+      return;
+    }
+    BrowserWindowInterface* previous = WindowOf(ActiveWorkspace(profile_));
+    SetActive(IdOf(browser));
+    if (previous && previous != browser && IsOnScreen(previous)) {
+      base::AutoReset<bool> guard(&switching, true);
+      Park(previous);
+    }
+  }
+
+  void AfterActivated(base::WeakPtr<BrowserWindowInterface> browser) {
+    if (!browser || exiting() || IdOf(browser.get()).empty()) {
+      return;
+    }
+    if (IsOnScreen(browser.get())) {
+      Follow(browser.get());
+      return;
+    }
+#if !BUILDFLAG(IS_LINUX)
+    // Activated while hidden, which leaves it hidden: someone asked for it.
+    BringToFront(browser.get(), WindowOf(ActiveWorkspace(profile_)));
+#else
+    // On Linux whoever activates a hidden window also shows it, so this is late
+    // word about a window parked since. Take it back, and let the window that
+    // is in front be the last active one again, where links from other
+    // programs open.
+    base::AutoReset<bool> guard(&switching, true);
+    if (auto* state = BrowserActiveStateManager::From(browser.get())) {
+      state->DidBecomeInactive();
+    }
+    auto* front = BrowserActiveStateManager::From(
+        WindowOf(ActiveWorkspace(profile_)));
+    if (front && front->IsActive()) {
+      front->DidBecomeInactive();
+      front->DidBecomeActive();
+    }
+#endif
+  }
+
   // A window closed (its last tab was closed, or Mast closed it). Never leave
   // Mast running with only parked windows: bring a workspace to the front.
   void AfterClose(const std::string& closed) {
@@ -928,7 +984,7 @@ void DeleteWorkspace(Profile* profile, const std::string& id) {
                         workspaces[std::min(index, workspaces.size() - 1)].id);
     }
     base::AutoReset<bool> guard(&state->switching, true);
-    window->GetWindow()->Hide();
+    Park(window);
   }
   // Its window waits, parked, for the undo time; then it closes.
   state->deleted = removed;
@@ -1112,7 +1168,7 @@ bool WorkspaceCloseRequested(BrowserWindowInterface* browser) {
   }
   if (!state->IdOf(browser).empty()) {
     // A workspace's window among other windows: park it with its tabs.
-    browser->GetWindow()->Hide();
+    Park(browser);
     return true;
   }
   return false;

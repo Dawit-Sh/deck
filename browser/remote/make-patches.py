@@ -1501,13 +1501,18 @@ edit(K, "chrome/browser/ui/browser_live_tab_context.cc", lambda t: once(once(onc
     '      CreateBrowserWindow(std::move(*create_params));\n'
     '  mast::WorkspaceWindowRestored(browser, extra_data);\n\n'
     '  return BrowserLiveTabContext::From(browser);\n'))
-edit(K, "chrome/browser/ui/browser_tabrestore.cc", lambda t: once(once(t,
+# (And on Linux, as on Windows and Mac already, a restored tab doesn't bring its window to
+# the front: session restore does that itself, and a parked workspace's window stays hidden.)
+edit(K, "chrome/browser/ui/browser_tabrestore.cc", lambda t: once(once(once(t,
     '#include "chrome/browser/ui/browser_tabrestore.h"\n',
     '#include "chrome/browser/ui/browser_tabrestore.h"\n' + CONTAINERS_H),
     '  WebContents::CreateParams create_params(browser->GetProfile());\n',
     '  WebContents::CreateParams create_params(browser->GetProfile());\n'
     '  mast::RestoreContainer(browser->GetProfile(), navigations,\n'
-    '                         selected_navigation, extra_data, &create_params);\n'))
+    '                         selected_navigation, extra_data, &create_params);\n'),
+    '    const bool should_activate =\n#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)\n',
+    '    const bool should_activate =\n'
+    '#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)  // Mast: Linux\n'))
 edit(K, "chrome/browser/ui/BUILD.gn", lambda t: add_dep(add_dep(t,
     '  source_set("browser_tabrestore_impl") {', "//mast/browser/containers"),
     '  source_set("browser_live_tab_context_impl") {', "//mast/browser/containers"))

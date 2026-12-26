@@ -6,7 +6,7 @@ install. Each test writes a report (a `.md` file) with every check and what was 
 
 ```
 node browser/tests/run.mjs                      # all of them, about 15 minutes
-node browser/tests/run.mjs --only health        # one of: first-run, downloads, health,
+node browser/tests/run.mjs --only health        # one of: first-run, workspaces, downloads, health,
                                                 # palette, history, notes, reading,
                                                 # bookmarks, feeds, pictures, adblock
 node browser/tests/downloads-test.mjs --only queue,controls    # parts of one test
@@ -41,6 +41,7 @@ start themselves on `localhost`.
 | File | What it checks |
 |---|---|
 | `first-run-test.mjs` | The whole browser from first start to a restart: pages open, blocks hold in every container, containers keep sign-ins apart, workspaces, tab stacks, split view, tab sleeping, putting tabs away, everything back after a restart |
+| `workspaces-test.mjs` | One workspace on screen and always the right one: made, switched to, a tab of a parked one picked, back and forth in a hurry, after a restart |
 | `downloads-test.mjs` | The download manager against a server that misbehaves on purpose: several connections, every connection cut, a server that is down for a while, a file that changes mid-download, a server that can't resume, the queue, pause and resume hammered, the speed limit, a file over 4 GB, the browser closed and killed mid-download. Every finished file is compared by SHA-256 |
 | `health-test.mjs` | What happens when something ends badly: a page crash is written down, the browser killed while in use brings every tab back (a container tab still in its container), killed twice in a row opens empty and offers the tabs, the connection ring shows and leaves |
 | `palette-test.mjs` | The command palette (Ctrl+E): it opens over the window, lists tabs, sleeping tabs, workspaces, commands, closed tabs, bookmarks and history, finds by parts of words, goes to a tab in another workspace, closes and reopens tabs, runs commands, and refuses addresses and commands it was not given |
