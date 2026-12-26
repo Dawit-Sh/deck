@@ -3,7 +3,7 @@
 // copy of the browser part from before this file existed.)
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -137,7 +137,24 @@ export function pressButton(here, pid, name, { index, count = false, tries } = {
 function crashFilesIn(profile) {
   const folder = WINDOWS ? path.join(profile, 'Crashpad', 'reports')
       : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'deck-browser', 'Crash Reports');
-  return existsSync(folder) ? readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.dmp')) : [];
+  return existsSync(folder) ? readdirSync(folder, { recursive: true }).map(String)
+      .filter((f) => f.endsWith('.dmp') && (WINDOWS || !onlyANote(path.join(folder, f)))) : [];
+}
+
+// Chromium also writes such a file about itself, without having crashed (DumpWithoutCrashing: the
+// file says so, its "exception" is -1). One of these comes now and then on a Linux machine without
+// a graphics card: the drawing process has no way to keep the scrollbar's little picture there.
+// Chromium keeps quiet about the same on Windows. Only that one is let through.
+function onlyANote(file) {
+  let d;
+  try { d = readFileSync(file); } catch { return false; }
+  if (d.length < 32 || d.toString('latin1', 0, 4) !== 'MDMP') return false;
+  const [streams, at] = [d.readUInt32LE(8), d.readUInt32LE(12)];
+  for (let i = 0; i < streams && at + i * 12 + 12 <= d.length; i++) {
+    const exception = d.readUInt32LE(at + i * 12) === 6 ? d.readUInt32LE(at + i * 12 + 8) : 0;
+    if (exception && exception + 12 <= d.length) return d.readUInt32LE(exception + 8) === 0xffffffff && d.includes('SIFactory-DebugLabel');
+  }
+  return false;
 }
 const earlier = new Set(WINDOWS ? [] : crashFilesIn(''));
 export const crashFilesOf = (profile) => crashFilesIn(profile).filter((f) => !earlier.has(f));
