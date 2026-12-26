@@ -214,7 +214,11 @@ async function main() {
 
   if (wanted('refuses')) await r.part('Refuses', async () => {
     if (!page) folder = (await openNotes()).folder;
-    const before = JSON.stringify([files(), files('Deleted'), readdirSync(path.dirname(folder)).sort()]);
+    // The notes as they are, and anything new above them that one of these could have made. (The
+    // browser's own files come and go up there.)
+    const look = () => JSON.stringify([files().map((f) => [f, readFileSync(path.join(folder, f), 'utf8')]), files('Deleted'),
+        [path.dirname(folder), path.dirname(path.dirname(folder))].map((d) => readdirSync(d).filter((f) => /escape|\.md$|^x$|^n/i.test(f)).sort())]);
+    const before = look();
     const s0 = await state();
     await b.evaluate(page, `(() => {
       for (const id of ['../escape', '..\\\\escape', 'n1/../../escape', 'C:\\\\Windows\\\\x', 'n1.md', 'N123', '', 'n']) {
@@ -226,8 +230,8 @@ async function main() {
       chrome.send('notesWrite', []); chrome.send('notesWrite', [5, 6]); chrome.send('notesRead', [{}]); chrome.send('notesDelete', []);
     })()`);
     await sleep(900);
-    const after = JSON.stringify([files(), files('Deleted'), readdirSync(path.dirname(folder)).sort()]);
-    check('an id that is a path, or no id at all, changes nothing on the disk', after === before, after === before ? 'the folder and the one above it are as before' : 'something changed');
+    const after = look();
+    check('an id that is a path, or no id at all, changes nothing on the disk', after === before, after === before ? 'the notes are as before, and nothing new lies above them' : `before ${before.slice(0, 400)}, after ${after.slice(0, 400)}`);
     if (s0.current) {
       const text = s0.text;
       await b.evaluate(page, `chrome.send('notesWrite', [${JSON.stringify(s0.current)}, 'x'.repeat(3 * 1024 * 1024)])`);

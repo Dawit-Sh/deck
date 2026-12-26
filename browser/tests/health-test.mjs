@@ -123,13 +123,17 @@ async function main() {
     s = await health();
     check('"Show me": the ring is on the window', s.ringsShowing >= 1, `${s.ringsShowing} window(s) show it`);
     shots('ring-no-connection');
-    await sleep(2300);
+    await until('the ring to leave', async () => (await health()).ringsShowing === 0, 15000);
+    // Again, by the clock: 2.6 s without a connection, 2.4 s "Back online", then it fades. A
+    // picture takes a second or more, so there is only one in each round.
+    await b.evaluate(page, `chrome.send('healthPreview', [])`);
+    const shown = Date.now();
+    await sleep(3400);
     s = await health();
     check('then it turns to "Back online" (still showing)', s.ringsShowing >= 1, `${s.ringsShowing} window(s) show it`);
     shots('ring-back-online');
-    await sleep(4200);
-    s = await health();
-    check('and leaves by itself', s.ringsShowing === 0, `${s.ringsShowing} window(s) show it`);
+    const left = await until('the ring to leave', async () => (await health()).ringsShowing === 0, 15000, 100).catch(() => false);
+    check('and leaves by itself', left === true, left === true ? `gone ${((Date.now() - shown) / 1000).toFixed(1)} s after it came` : 'it stayed');
     s = await health('healthRing', [false]);
     check('the ring can be switched off', s.ring === false, String(s.ring));
     await b.evaluate(page, `chrome.send('healthPreview', [])`);
