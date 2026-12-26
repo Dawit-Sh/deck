@@ -133,12 +133,14 @@ export function pressButton(here, pid, name, { index, count = false, tries } = {
 
 // The crash files there are, one for each process that crashed; a kill leaves none. On Windows
 // they are in the profile's folder; on Linux always in the one of the everyday profile, whatever
-// folder the browser was started with. So compare with a count taken before.
-export function crashFilesOf(profile) {
+// folder the browser was started with: what an earlier test left there doesn't count.
+function crashFilesIn(profile) {
   const folder = WINDOWS ? path.join(profile, 'Crashpad', 'reports')
       : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'deck-browser', 'Crash Reports');
   return existsSync(folder) ? readdirSync(folder, { recursive: true }).map(String).filter((f) => f.endsWith('.dmp')) : [];
 }
+const earlier = new Set(WINDOWS ? [] : crashFilesIn(''));
+export const crashFilesOf = (profile) => crashFilesIn(profile).filter((f) => !earlier.has(f));
 
 // How a test starts the browser. On Linux: in a process group of its own, so that all of it can
 // be killed at once, and visible to the screen reader's interface, which the helper above uses.

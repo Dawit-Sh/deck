@@ -648,15 +648,18 @@ edit(T, "ui/gfx/platform_font_skia.cc", lambda t: once(t,
     '    params = linux_ui->GetDefaultFontRenderParams();\n    family = "Inter Variable";  // Mast\n'))
 # ...and the fonts themselves: mast-fonts/ beside the browser joins the system's fonts when
 # fontconfig starts (as ChromeOS adds Google Sans here), so Inter shows on systems that
-# don't have it installed, in the UI and in pages alike.
+# don't have it installed, in the UI and in pages alike. Only in the browser's own process
+# (the one without --type): the others get their fonts from it, and in a page's sandbox even
+# asking where the browser is ends the process (it did, in every error page).
 edit(T, "ui/gfx/linux/fontconfig_util.cc", lambda t: once(once(t,
     '#include "base/check_op.h"\n',
-    '#include "base/check_op.h"\n#include "base/base_paths.h"\n#include "base/files/file_path.h"\n'
+    '#include "base/check_op.h"\n#include "base/base_paths.h"\n#include "base/command_line.h"\n#include "base/files/file_path.h"\n'
     '#include "base/files/file_util.h"\n#include "base/path_service.h"\n'),
     '    // Set rescan interval to 0 to disable re-scan. Re-scanning in the\n',
     '    // Mast: its UI and page font (Inter), shipped beside the browser.\n'
     '    base::FilePath mast_exe_dir;\n'
-    '    if (base::PathService::Get(base::DIR_EXE, &mast_exe_dir)) {\n'
+    '    if (!base::CommandLine::ForCurrentProcess()->HasSwitch("type") &&\n'
+    '        base::PathService::Get(base::DIR_EXE, &mast_exe_dir)) {\n'
     '      const base::FilePath mast_fonts = mast_exe_dir.Append("mast-fonts");\n'
     '      if (base::PathExists(mast_fonts)) {\n'
     '        FcConfigAppFontAddDir(\n'

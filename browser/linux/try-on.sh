@@ -8,7 +8,8 @@ if command -v apt-get >/dev/null; then
 	apt-get update -qq
 	DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$P/deck-browser_amd64.deb" >/dev/null
 elif command -v dnf >/dev/null; then
-	dnf install -y -q "$P/deck-browser.x86_64.rpm"
+	# (Its container comes without su, which this script uses below.)
+	dnf install -y -q "$P/deck-browser.x86_64.rpm" /usr/bin/su
 elif command -v zypper >/dev/null; then
 	zypper --non-interactive --quiet install --allow-unsigned-rpm "$P/deck-browser.x86_64.rpm"
 else

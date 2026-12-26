@@ -141,6 +141,17 @@ async function main() {
     check('and on again', s.ring === true, String(s.ring));
   });
 
+  // On Linux the fonts Deck brings once ended the process of every such page.
+  if (wanted('error')) await r.part('A site that is not there', async () => {
+    const tab = await b.open('about:blank');
+    const files = b.crashFiles().length;
+    const why = await b.navigate(tab, 'http://localhost:8439/');
+    const said = await until('the page that says so', () => b.evaluate(tab, 'document.body && document.body.innerText.trim()'), 15000).catch(() => '');
+    check('the browser\'s own page says so', !!why && said.length > 20, `${why}; ${said.slice(0, 60).replace(/\s+/g, ' ') || 'no page'}`);
+    check('and nothing crashed', b.crashFiles().length === files, `${b.crashFiles().length - files} new crash files`);
+    await b.closeTab(tab);
+  });
+
   if (wanted('tab')) await r.part('A page crashes', async () => {
     if (!page) await openHealth();
     const tab = await b.open(SITE);
